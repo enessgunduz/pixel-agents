@@ -93,6 +93,9 @@ export interface AgentState {
    *  the webview never creates a Subtask ghost for them. Transient, lazily
    *  created, never persisted. */
   teammateSpawnToolIds?: Set<string>;
+  /** Spawn tool id → the sub-agent definition it runs (subagent_type), kept so a
+   *  resend can tell the office which roster character does the work. */
+  spawnSubagentTypes?: Map<string, string>;
 
   // -- Avatar customization --
   /** Preferred character palette (0-5). If undefined, auto-assigned for diversity. */

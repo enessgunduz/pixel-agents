@@ -144,7 +144,9 @@ export function ToolOverlay({
       : undefined;
 
   // All character IDs
-  const allIds = [...agents, ...subagentCharacters.map((s) => s.id)];
+  const allIds = [
+    ...new Set([...agents, ...subagentCharacters.map((s) => s.id), ...officeState.rosterIds()]),
+  ];
 
   return (
     <>
@@ -219,7 +221,11 @@ export function ToolOverlay({
         // already names the subtask), and a hovered sub-agent's lead hides
         // its own so the sub's isn't covered.
         const isDone = ch.bubbleType === 'waiting' && !ch.waitingAwaitingInput;
-        const givesWay = (isSub && !isSelected && !isHovered) || id === hoveredSubParentId;
+        // A resting roster agent keeps its label to itself too: a full roster
+        // would otherwise bury the office in Idle labels.
+        const restingRoster = officeState.isRosterCharacter(id) && !ch.isActive;
+        const givesWay =
+          ((isSub || restingRoster) && !isSelected && !isHovered) || id === hoveredSubParentId;
         if ((isDone && !isSelected && !isHovered) || givesWay) {
           return (
             <Fragment key={id}>
@@ -242,6 +248,11 @@ export function ToolOverlay({
           // Idle, waiting on the user -> dedicated label. A finished turn (Stop)
           // shows only the checkmark and falls through to the normal idle text.
           activityText = WAITING_INPUT_ACTIVITY_TEXT;
+        } else if (officeState.isRosterCharacter(id)) {
+          // A roster agent: its current task while it works, else at rest.
+          activityText = ch.isActive
+            ? subagentCharacters.find((s) => s.id === id)?.label || 'Working'
+            : 'Idle';
         } else if (isSub) {
           if (subHasPermission) {
             activityText = 'Needs approval';

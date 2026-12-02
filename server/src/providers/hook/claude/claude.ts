@@ -212,6 +212,7 @@ function normalizeHookEvent(
           kind: 'subagentEnd',
           parentToolId: 'current',
           toolId: 'current',
+          agentType: typeof raw.agent_type === 'string' ? raw.agent_type : undefined,
           // Claude names the sub-agent that stopped by its own transcript.
           agentTranscriptPath:
             typeof raw.agent_transcript_path === 'string' ? raw.agent_transcript_path : undefined,

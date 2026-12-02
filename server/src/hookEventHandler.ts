@@ -4,6 +4,7 @@ import type { AgentEvent, HookProvider } from '../../core/src/provider.js';
 import type { AgentStateStore } from './agentStateStore.js';
 import { SESSION_END_GRACE_MS } from './constants.js';
 import { pathsMatch } from './pathKey.js';
+import { isRosterAgent } from './roster.js';
 import type { SessionRouter } from './sessionRouter.js';
 import { getInlineTeammates, hasInlineTeammates, hasPromotedBackgroundAgent } from './teamUtils.js';
 import { cancelPermissionTimer, cancelWaitingTimer } from './timerManager.js';
@@ -336,8 +337,20 @@ export class HookEventHandler {
         // identical for both (agentToolDone + clear currentHookToolId), so one branch suffices.
         return this.handlePostToolUse(agent, agentId);
       case 'subagentStart':
+        // A roster definition works at its own desk, also when a finished
+        // sub-agent is continued (no spawn tool call to hang a Subtask on).
+        if (isRosterAgent(normEvent.toolName)) {
+          this.agents.broadcast({ type: 'rosterActivity', name: normEvent.toolName, active: true });
+        }
         return this.provider.team ? this.handleSubagentStart(event, agent, agentId) : undefined;
       case 'subagentEnd':
+        if (isRosterAgent(normEvent.agentType)) {
+          this.agents.broadcast({
+            type: 'rosterActivity',
+            name: normEvent.agentType,
+            active: false,
+          });
+        }
         return this.provider.team ? this.handleSubagentStop(normEvent, agent, agentId) : undefined;
       case 'permissionRequest':
         // Handles BOTH the PermissionRequest hook AND the Notification(permission_prompt)
@@ -773,6 +786,7 @@ export class HookEventHandler {
           toolName: agent.activeToolNames.get(toolId),
           runInBackground: true,
           isTeammateSpawn: agent.teammateSpawnToolIds?.has(toolId) || undefined,
+          subagentType: agent.spawnSubagentTypes?.get(toolId),
         });
       }
     }

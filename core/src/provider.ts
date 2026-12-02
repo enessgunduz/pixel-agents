@@ -44,6 +44,8 @@ export type AgentEvent =
       kind: 'subagentEnd';
       parentToolId: string;
       toolId: string;
+      /** The stopped sub-agent's definition (Claude's agent_type), when named. */
+      agentType?: string;
       /** The stopped sub-agent's own transcript, when the CLI names it: tells
        *  WHICH of a lead's in-process teammates finished. */
       agentTranscriptPath?: string;

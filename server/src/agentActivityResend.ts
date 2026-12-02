@@ -66,6 +66,7 @@ export function resendAgentActivity(
         permissionActive: agent.permissionSent || undefined,
         runInBackground: true,
         isTeammateSpawn: agent.teammateSpawnToolIds?.has(toolId) || undefined,
+        subagentType: agent.spawnSubagentTypes?.get(toolId),
       });
     }
 

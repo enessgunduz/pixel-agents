@@ -23,6 +23,8 @@ export type ServerMessage =
   | SubagentToolDone
   | SubagentClear
   | SubagentToolPermission
+  | RosterAgents
+  | RosterActivity
   | AgentTeamInfo
   | AgentContextUsage
   | LayoutLoaded
@@ -149,6 +151,7 @@ export interface AgentToolStart {
   permissionActive?: boolean;
   runInBackground?: boolean;
   isTeammateSpawn?: boolean;
+  subagentType?: string;
 }
 
 export interface AgentToolDone {
@@ -197,6 +200,17 @@ export interface SubagentToolPermission {
   type: 'subagentToolPermission';
   id: number;
   parentToolId: string;
+}
+
+export interface RosterAgents {
+  type: 'rosterAgents';
+  names: string[];
+}
+
+export interface RosterActivity {
+  type: 'rosterActivity';
+  name: string;
+  active: boolean;
 }
 
 export interface AgentTeamInfo {

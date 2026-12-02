@@ -96,6 +96,9 @@ components:
         - $ref: '#/components/schemas/SubagentToolDone'
         - $ref: '#/components/schemas/SubagentClear'
         - $ref: '#/components/schemas/SubagentToolPermission'
+        # Roster (a Directory's sub-agent definitions, seated idle)
+        - $ref: '#/components/schemas/RosterAgents'
+        - $ref: '#/components/schemas/RosterActivity'
         # Agent Teams
         - $ref: '#/components/schemas/AgentTeamInfo'
         # Context window
@@ -329,6 +332,12 @@ components:
             True when this spawn tool call carries a name, making the spawn a
             Teammate-to-be. The office must not create a Subtask sub-character
             for it — a teammate character will represent the spawn instead.
+        subagentType:
+          type: string
+          description: >-
+            The sub-agent definition a spawn tool call runs (Claude's
+            subagent_type). When the roster seats that definition, its roster
+            character does the work instead of a Subtask sub-character.
 
     AgentToolDone:
       description: Agent finished executing a tool.
@@ -407,6 +416,34 @@ components:
           type: string
         toolId:
           type: string
+
+    RosterAgents:
+      description: >-
+        The roster: the sub-agent definitions of the server's start Directory
+        (.claude/agents/*.md names), each seated as an idle character.
+      type: object
+      additionalProperties: false
+      required: [type, names]
+      properties:
+        type:
+          const: rosterAgents
+        names:
+          type: array
+          items:
+            type: string
+
+    RosterActivity:
+      description: A roster agent started or stopped working.
+      type: object
+      additionalProperties: false
+      required: [type, name, active]
+      properties:
+        type:
+          const: rosterActivity
+        name:
+          type: string
+        active:
+          type: boolean
 
     SubagentClear:
       description: A sub-agent task completed.

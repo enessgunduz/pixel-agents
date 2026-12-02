@@ -540,6 +540,7 @@ export function useExtensionMessages(
         //   - parent has NO teamName: no teammate path exists, so we must still
         //     create the Subtask sub-character or the background task is invisible.
         const runInBackground = msg.runInBackground as boolean | undefined;
+        if (typeof msg.subagentType === 'string') os.noteSpawnType(id, toolId, msg.subagentType);
         if (runInBackground) {
           const set = (backgroundParentToolIdsRef.current[id] ??= new Set());
           set.add(toolId);
@@ -555,7 +556,7 @@ export function useExtensionMessages(
           (!runInBackground || !parentHasTeam)
         ) {
           const label = status.startsWith('Subtask:') ? status.slice('Subtask:'.length).trim() : '';
-          const subId = os.addSubagent(id, toolId);
+          const subId = os.addSubagent(id, toolId, msg.subagentType as string | undefined);
           setSubagentCharacters((prev) => {
             if (prev.some((s) => s.id === subId)) return prev;
             return [...prev, { id: subId, parentAgentId: id, parentToolId: toolId, label }];
@@ -724,6 +725,10 @@ export function useExtensionMessages(
             },
           };
         });
+      } else if (msg.type === 'rosterAgents') {
+        os.setRoster(msg.names as string[]);
+      } else if (msg.type === 'rosterActivity') {
+        os.setRosterActive(msg.name as string, msg.active as boolean);
       } else if (msg.type === 'subagentClear') {
         const id = msg.id as number;
         const parentToolId = msg.parentToolId as string;

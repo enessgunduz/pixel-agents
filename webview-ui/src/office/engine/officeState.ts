@@ -44,6 +44,9 @@ import { advanceMatrixEffect, startMatrixEffect } from './matrixEffectState.js';
 import { createPet, updatePet } from './petEntity.js';
 import { anchorTile, closestFreeSeat } from './seatPlacement.js';
 
+/** First roster character ID; sub-agents count down from -1 and never get here. */
+const ROSTER_ID_BASE = -1_000_000;
+
 /** Whether a character sits in a chair: helpers stand by their lead, and a
  *  departing character is leaving. */
 function takesSeat(ch: Character): boolean {
@@ -112,6 +115,13 @@ export class OfficeState {
   /** Reverse lookup: sub-agent character ID → parent info */
   subagentMeta: Map<number, { parentAgentId: number; parentToolId: string }> = new Map();
   private nextSubagentId = -1;
+  /** The roster: sub-agent definition name → its seated character ID. Its IDs
+   *  count down from ROSTER_ID_BASE, clear of the sub-agents' range. */
+  private roster = new Map<string, number>();
+  private nextRosterId = ROSTER_ID_BASE;
+  /** "parentId:toolId" → the sub-agent definition that spawn runs, for a
+   *  sub-agent created later than its spawn (a lazily created one). */
+  private spawnTypes = new Map<string, string>();
   /** Where each sub-agent stood when a resync detached it ("parentId:toolId" →
    *  spot). A sub the resync replay re-creates returns there without a spawn
    *  effect; one it doesn't was stale and stays gone. */
@@ -772,10 +782,59 @@ export class OfficeState {
     return true;
   }
 
-  /** Create a sub-agent character with the parent's palette. Returns the sub-agent ID. */
-  addSubagent(parentAgentId: number, parentToolId: string): number {
+  /** Seat one idle character per roster name; drop the ones no longer listed. */
+  setRoster(names: string[]): void {
+    for (const [name, id] of this.roster) {
+      if (names.includes(name)) continue;
+      this.roster.delete(name);
+      this.removeAgent(id);
+    }
+    for (const name of names) {
+      if (this.roster.has(name)) continue;
+      const id = this.nextRosterId--;
+      this.addAgent(id);
+      const ch = this.characters.get(id);
+      if (!ch) continue;
+      ch.agentName = name;
+      this.restAgent(id);
+      this.roster.set(name, id);
+    }
+  }
+
+  /** The roster's character IDs. */
+  rosterIds(): number[] {
+    return [...this.roster.values()];
+  }
+
+  isRosterCharacter(id: number): boolean {
+    return [...this.roster.values()].includes(id);
+  }
+
+  /** Remember which definition a spawn runs, before (or without) its sub-agent. */
+  noteSpawnType(parentAgentId: number, parentToolId: string, subagentType: string): void {
+    this.spawnTypes.set(`${parentAgentId}:${parentToolId}`, subagentType);
+  }
+
+  /** A roster agent started or stopped working (also when a finished one is continued). */
+  setRosterActive(name: string, active: boolean): void {
+    const id = this.roster.get(name);
+    if (id !== undefined) this.setAgentActive(id, active);
+  }
+
+  /** Create a sub-agent character with the parent's palette. Returns the sub-agent ID.
+   *  A spawn of a roster definition gets that roster character instead. */
+  addSubagent(parentAgentId: number, parentToolId: string, subagentType?: string): number {
     const key = `${parentAgentId}:${parentToolId}`;
     if (this.subagentIdMap.has(key)) return this.subagentIdMap.get(key)!;
+    if (subagentType !== undefined) this.spawnTypes.set(key, subagentType);
+    const type = subagentType ?? this.spawnTypes.get(key);
+    const rosterId = type !== undefined ? this.roster.get(type) : undefined;
+    if (rosterId !== undefined) {
+      this.subagentIdMap.set(key, rosterId);
+      this.subagentMeta.set(rosterId, { parentAgentId, parentToolId });
+      this.setAgentActive(rosterId, true);
+      return rosterId;
+    }
 
     const id = this.nextSubagentId--;
     const parentCh = this.characters.get(parentAgentId);
@@ -821,6 +880,14 @@ export class OfficeState {
     const key = `${parentAgentId}:${parentToolId}`;
     const id = this.subagentIdMap.get(key);
     if (id === undefined) return;
+    this.spawnTypes.delete(key);
+    if (this.isRosterCharacter(id)) {
+      // A roster character never leaves: it goes back to resting at its desk.
+      this.subagentIdMap.delete(key);
+      this.subagentMeta.delete(id);
+      this.setAgentActive(id, false);
+      return;
+    }
 
     const ch = this.characters.get(id);
     if (ch) {
@@ -1282,7 +1349,7 @@ export class OfficeState {
   > {
     const seats: Record<number, { palette: number; repeat: number; seatId: string | null }> = {};
     for (const ch of this.characters.values()) {
-      if (ch.isSubagent) continue;
+      if (ch.isSubagent || this.isRosterCharacter(ch.id)) continue;
       seats[ch.id] = { palette: ch.palette, repeat: ch.repeat, seatId: ch.seatId };
     }
     return seats;

@@ -255,6 +255,7 @@ export function processTranscriptLine(
                 permissionActive: agent.permissionSent,
                 runInBackground,
                 isTeammateSpawn: isTeammateSpawn || undefined,
+                subagentType: noteSubagentType(agent, block.id, block.input),
               });
             }
           }
@@ -728,4 +729,12 @@ function linkTeammates(_agentId: number, agent: AgentState, agents: AgentStateSt
       a.leadAgentId = lead.id;
     }
   }
+}
+
+/** Remember which sub-agent definition a spawn tool call runs; returns it. */
+function noteSubagentType(agent: AgentState, toolId: string, input: unknown): string | undefined {
+  const type = (input as { subagent_type?: unknown } | undefined)?.subagent_type;
+  if (typeof type !== 'string') return undefined;
+  (agent.spawnSubagentTypes ??= new Map()).set(toolId, type);
+  return type;
 }
