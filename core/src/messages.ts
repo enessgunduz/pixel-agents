@@ -25,6 +25,9 @@ export type ServerMessage =
   | SubagentToolPermission
   | RosterAgents
   | RosterActivity
+  | TeamChat
+  | TeamChatEntry
+  | TeamChatBusy
   | AgentTeamInfo
   | AgentContextUsage
   | LayoutLoaded
@@ -91,7 +94,11 @@ export type ClientMessage =
   | RequestConversations
   | SearchConversations
   | ResumeConversation
-  | RequestDiagnostics;
+  | RequestDiagnostics
+  | SendTeamChat
+  | AnswerTeamChat
+  | StopTeamChat
+  | ResetTeamChat;
 
 export interface ProviderCapabilities {
   type: 'providerCapabilities';
@@ -211,6 +218,39 @@ export interface RosterActivity {
   type: 'rosterActivity';
   name: string;
   active: boolean;
+}
+
+export interface TeamChat {
+  type: 'teamChat';
+  entries: ChatEntry[];
+  busy: boolean;
+}
+
+export interface ChatEntry {
+  id: string;
+  kind: ChatEntryKind;
+  text: string;
+  agent?: string;
+  title?: string;
+  activity?: string;
+  detail?: string;
+  status?: ChatEntryStatus;
+}
+
+export type ChatEntryKind = 'user' | 'chief' | 'agent' | 'approval' | 'error';
+
+export type ChatEntryStatus =
+  'working' | 'done' | 'failed' | 'pending' | 'approved' | 'denied' | 'cancelled';
+
+export interface TeamChatEntry {
+  type: 'teamChatEntry';
+  entry: ChatEntry;
+  busy: boolean;
+}
+
+export interface TeamChatBusy {
+  type: 'teamChatBusy';
+  busy: boolean;
 }
 
 export interface AgentTeamInfo {
@@ -727,4 +767,23 @@ export interface ResumeConversation {
 
 export interface RequestDiagnostics {
   type: 'requestDiagnostics';
+}
+
+export interface SendTeamChat {
+  type: 'sendTeamChat';
+  text: string;
+}
+
+export interface AnswerTeamChat {
+  type: 'answerTeamChat';
+  id: string;
+  approve: boolean;
+}
+
+export interface StopTeamChat {
+  type: 'stopTeamChat';
+}
+
+export interface ResetTeamChat {
+  type: 'resetTeamChat';
 }

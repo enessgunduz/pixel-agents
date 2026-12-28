@@ -139,6 +139,59 @@
     @apply bg-bg border-2 border-border rounded-none shadow-pixel;
   }
 
+  /* An agent's markdown in the team chat */
+  .chat-report {
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+    & > * {
+      margin: 0 0 8px;
+    }
+    & > :last-child {
+      margin-bottom: 0;
+    }
+    & :is(h1, h2, h3, h4) {
+      font-size: 22px;
+      font-weight: normal;
+    }
+    & strong {
+      color: var(--color-accent-bright);
+      font-weight: normal;
+    }
+    & :is(ul, ol) {
+      padding-left: 22px;
+    }
+    & ul {
+      list-style: disc;
+    }
+    & ol {
+      list-style: decimal;
+    }
+    & a {
+      color: var(--color-status-active);
+    }
+    & code {
+      font: inherit;
+      color: var(--color-status-success);
+    }
+    & pre {
+      white-space: pre-wrap;
+      background: var(--color-bg-dark);
+      padding: 6px;
+    }
+    & table {
+      display: block;
+      overflow-x: auto;
+      border-collapse: collapse;
+      overflow-wrap: normal;
+    }
+    & :is(th, td) {
+      border: 2px solid var(--color-border);
+      padding: 2px 8px;
+      text-align: left;
+      font-weight: normal;
+    }
+  }
+
   /* Horizontal carousel for editor items */
   .carousel {
     @apply flex gap-8 overflow-x-auto flex-nowrap pb-2;

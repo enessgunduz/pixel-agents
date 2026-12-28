@@ -99,6 +99,10 @@ components:
         # Roster (a Directory's sub-agent definitions, seated idle)
         - $ref: '#/components/schemas/RosterAgents'
         - $ref: '#/components/schemas/RosterActivity'
+        # Team chat (talk to the start Directory's team from the office)
+        - $ref: '#/components/schemas/TeamChat'
+        - $ref: '#/components/schemas/TeamChatEntry'
+        - $ref: '#/components/schemas/TeamChatBusy'
         # Agent Teams
         - $ref: '#/components/schemas/AgentTeamInfo'
         # Context window
@@ -176,6 +180,10 @@ components:
         - $ref: '#/components/schemas/SearchConversations'
         - $ref: '#/components/schemas/ResumeConversation'
         - $ref: '#/components/schemas/RequestDiagnostics'
+        - $ref: '#/components/schemas/SendTeamChat'
+        - $ref: '#/components/schemas/AnswerTeamChat'
+        - $ref: '#/components/schemas/StopTeamChat'
+        - $ref: '#/components/schemas/ResetTeamChat'
       discriminator: type
 
     # ── Server message variants ────────────────────────────────────
@@ -443,6 +451,83 @@ components:
         name:
           type: string
         active:
+          type: boolean
+
+    ChatEntryKind:
+      type: string
+      enum: [user, chief, agent, approval, error]
+
+    ChatEntryStatus:
+      type: string
+      enum: [working, done, failed, pending, approved, denied, cancelled]
+
+    ChatEntry:
+      description: One item of the team chat. Sent again under the same id when it changes.
+      type: object
+      additionalProperties: false
+      required: [id, kind, text]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ChatEntryKind'
+        text:
+          type: string
+          description: Markdown for chief and agent entries, plain text otherwise.
+        agent:
+          type: string
+          description: The sub-agent definition that did the work, or that asks.
+        title:
+          type: string
+          description: The sub-agent's task, or the tool an approval is about.
+        activity:
+          type: string
+          description: What a working sub-agent is doing right now.
+        detail:
+          type: string
+          description: What exactly an approval would run, as JSON.
+        status:
+          $ref: '#/components/schemas/ChatEntryStatus'
+
+    TeamChat:
+      description: >-
+        The whole team chat, on connect and after a reset. Privileged
+        connections only; never sent when the server runs without --team-chat.
+      type: object
+      additionalProperties: false
+      required: [type, entries, busy]
+      properties:
+        type:
+          const: teamChat
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatEntry'
+        busy:
+          type: boolean
+
+    TeamChatEntry:
+      description: A new or changed team chat entry (same id = changed).
+      type: object
+      additionalProperties: false
+      required: [type, entry, busy]
+      properties:
+        type:
+          const: teamChatEntry
+        entry:
+          $ref: '#/components/schemas/ChatEntry'
+        busy:
+          type: boolean
+
+    TeamChatBusy:
+      description: Whether the team is working on something.
+      type: object
+      additionalProperties: false
+      required: [type, busy]
+      properties:
+        type:
+          const: teamChatBusy
+        busy:
           type: boolean
 
     SubagentClear:
@@ -1287,6 +1372,48 @@ components:
             Character the agent wears, as an index into the character profiles
             (picked from the roster). Absent, the Directory's default characters
             apply, else the server picks one at random.
+
+    SendTeamChat:
+      description: Say something to the team.
+      type: object
+      additionalProperties: false
+      required: [type, text]
+      properties:
+        type:
+          const: sendTeamChat
+        text:
+          type: string
+
+    AnswerTeamChat:
+      description: Approve or decline a pending approval entry.
+      type: object
+      additionalProperties: false
+      required: [type, id, approve]
+      properties:
+        type:
+          const: answerTeamChat
+        id:
+          type: string
+        approve:
+          type: boolean
+
+    StopTeamChat:
+      description: Interrupt what the team is doing; the conversation stays.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: stopTeamChat
+
+    ResetTeamChat:
+      description: Drop the conversation and start a new one.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: resetTeamChat
 
     FocusAgent:
       description: Focus an agent's terminal.

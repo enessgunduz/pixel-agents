@@ -22,6 +22,7 @@ import {
 } from './constants.js';
 import { applyReportedContext } from './contextUsage.js';
 import { hookProviderById } from './providers/index.js';
+import type { TeamChat } from './teamChat.js';
 import { registerTerminalRoutes } from './terminal/terminalRoutes.js';
 import type { TerminalSessions } from './terminal/terminalSessions.js';
 import type { AgentState } from './types.js';
@@ -65,6 +66,8 @@ export interface HttpServerOptions {
   /** PTY terminals for standalone-launched agents. Absent = terminal feature off
    *  (VS Code embedded mode, where the editor owns terminals). */
   ptyManager?: TerminalSessions;
+  /** The team chat (--team-chat). Absent = the office offers none. */
+  teamChat?: TeamChat;
   /** The package root holding dist/hooks/ (standalone), from which the Usage
    *  Bars toggle installs the status line bridge script. */
   packageRoot?: string;
@@ -118,7 +121,7 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
   const host = options.host ?? '127.0.0.1';
   const allowedHostnames = privilegedHostnames(host, options.allowedHosts ?? []);
 
-  registerHealthRoute(app);
+  registerHealthRoute(app, options);
   registerHookRoute(app, options);
   registerUsageRoute(app, options);
   registerWebSocketRoute(app, options, allowedHostnames);
@@ -139,11 +142,12 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
 
 // ── Health ──────────────────────────────────────────────────────
 
-function registerHealthRoute(app: FastifyInstance): void {
+function registerHealthRoute(app: FastifyInstance, options: HttpServerOptions): void {
   app.get('/api/health', async () => ({
     status: 'ok',
     uptime: Math.floor((Date.now() - startTime) / 1000),
     pid: process.pid,
+    teamChat: options.teamChat !== undefined,
   }));
 }
 
@@ -270,7 +274,7 @@ function registerWebSocketRoute(
     };
 
     const onBroadcast = (message: Record<string, unknown>) => {
-      // The operator's account usage is not for read-only viewers.
+      // The operator's account usage and team chat are not for read-only viewers.
       if (!privileged && PRIVILEGED_BROADCAST_TYPES.has(String(message.type))) return;
       safeSend(socket, message);
     };
@@ -295,6 +299,7 @@ function registerWebSocketRoute(
           packageRoot: options.packageRoot,
           privileged,
           ptyManager: options.ptyManager,
+          teamChat: options.teamChat,
         });
       } catch {
         // Malformed JSON, ignore

@@ -21,6 +21,7 @@ import { createHttpServer } from './httpServer.js';
 import type { ServerConfig, StandaloneAccess } from './serverConfig.js';
 import { isServerConfig, isServerTarget, sameStandaloneAccess } from './serverConfig.js';
 import { loadOrCreateStandaloneToken } from './serverToken.js';
+import type { TeamChat } from './teamChat.js';
 import type { TerminalSessions } from './terminal/terminalSessions.js';
 import { normalizeHostname } from './wsAuth.js';
 
@@ -73,6 +74,7 @@ export class PixelAgentsServer {
     onSetHooksEnabled?: SetHooksEnabledSideEffect;
     onReloadAssets?: ReloadAssetsSideEffect;
     ptyManager?: TerminalSessions;
+    teamChat?: TeamChat;
     /** Package root holding dist/hooks/ (standalone; see HttpServerOptions). */
     packageRoot?: string;
     /** Extra privileged Host names (standalone; see wsAuth.privilegedHostnames). */
@@ -145,6 +147,7 @@ export class PixelAgentsServer {
       onSetHooksEnabled: options?.onSetHooksEnabled,
       onReloadAssets: options?.onReloadAssets,
       ptyManager: options?.ptyManager,
+      teamChat: options?.teamChat,
       packageRoot: options?.packageRoot,
       allowedHosts: standalone?.allowedHosts,
     });

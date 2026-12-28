@@ -44,6 +44,7 @@ import { hooksConsentRequest } from './providers/hook/consentGate.js';
 import { claudeProvider, hookProviderById, hookProviders } from './providers/index.js';
 import { recentCharactersMessage, recordCharacterUse } from './recentCharacters.js';
 import { rosterNames } from './roster.js';
+import type { TeamChat } from './teamChat.js';
 import { launchStandaloneAgent } from './terminal/standaloneAgentLauncher.js';
 import type { TerminalSessions } from './terminal/terminalSessions.js';
 import { applyUsageBridgeChoice, usageSnapshotMessages } from './usageLimits.js';
@@ -97,6 +98,8 @@ export interface ClientMessageContext {
   /** PTY terminals for standalone-launched agents. Absent in VS Code embedded
    *  mode, where the editor owns terminal lifecycle. */
   ptyManager?: TerminalSessions;
+  /** The team chat (--team-chat). Absent = the office offers none. */
+  teamChat?: TeamChat;
 }
 
 // ── Setting key constants (mirror adapters/vscode/constants.ts) ──
@@ -270,6 +273,23 @@ export function handleClientMessage(
       }
       break;
     }
+
+    case 'sendTeamChat':
+      if (typeof msg.text === 'string') ctx.teamChat?.send(msg.text);
+      break;
+
+    case 'answerTeamChat':
+      // Only a literal true approves.
+      ctx.teamChat?.answer(String(msg.id), msg.approve === true);
+      break;
+
+    case 'stopTeamChat':
+      ctx.teamChat?.stop();
+      break;
+
+    case 'resetTeamChat':
+      ctx.teamChat?.reset();
+      break;
 
     case 'requestDiagnostics':
       // Point-to-point reply to the requesting socket (NOT a broadcast).
@@ -764,6 +784,9 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
 
   // 8b. The roster, after layoutLoaded: its characters need the seats.
   send({ type: 'rosterAgents', names: rosterNames() });
+
+  // 8c. The team chat holds the operator's data: privileged connections only.
+  if (ctx.teamChat && ctx.privileged) send(ctx.teamChat.snapshot());
 
   // 9. Re-announce live terminals AFTER existingAgents, so a browser that
   // reloaded (or a second tab) rebuilds its drawer tabs. The PTY outlives the

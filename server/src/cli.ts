@@ -41,6 +41,7 @@ import {
   hookProviders,
 } from './providers/index.js';
 import { PixelAgentsServer } from './server.js';
+import { TeamChat } from './teamChat.js';
 import {
   defaultPtyHostSocket,
   ptyHostLogFile,
@@ -62,6 +63,8 @@ export interface CliArgs {
   /** False when --no-terminal was passed: the office only watches agents; the
    *  browser can neither launch them nor attach to their terminals. */
   terminal: boolean;
+  /** --team-chat: the office can talk to the start Directory's team. */
+  teamChat: boolean;
   /** --allowed-host names (repeatable): extra Host names, beyond loopback and a
    *  specific --host, that a tokened browser session is privileged under --
    *  typically a reverse proxy's public name. See wsAuth.privilegedHostnames. */
@@ -84,6 +87,7 @@ export function parseArgs(argv: string[]): CliArgs {
   const args: CliArgs = {
     host: '127.0.0.1',
     terminal: true,
+    teamChat: false,
     allowedHosts: [],
     rotateToken: false,
     ptyHost: false,
@@ -123,6 +127,8 @@ export function parseArgs(argv: string[]): CliArgs {
       args.rotateToken = true;
     } else if (argv[i] === '--no-terminal') {
       args.terminal = false;
+    } else if (argv[i] === '--team-chat') {
+      args.teamChat = true;
     } else if (argv[i] === '--pty-host') {
       args.ptyHost = true;
     } else if (argv[i] === '--pty-host-socket') {
@@ -144,6 +150,8 @@ Options:
                         old one (bookmarks, other devices) stops working
   --no-terminal         Disable the embedded terminal (watch agents only; no
                         launching or attaching from the browser)
+  --team-chat           Talk to the current directory's Claude team (its
+                        default agent and .claude/agents) from the browser
   --pty-host            Development only: run agents' terminals in a separate
                         process that outlives the server, so restarting it
                         (e.g. to update it) leaves agents running
@@ -414,6 +422,14 @@ async function main(): Promise<void> {
       console.log('[Pixel Agents] Assets reloaded (external directory change)');
     };
 
+    const teamChat = args.teamChat
+      ? new TeamChat({
+          cwd: process.cwd(),
+          provider: claudeProvider,
+          broadcast: (message) => store.broadcast(message),
+        })
+      : undefined;
+
     const config = await server.start({
       store,
       runtime,
@@ -425,6 +441,7 @@ async function main(): Promise<void> {
       onSetHooksEnabled,
       onReloadAssets,
       ptyManager,
+      teamChat,
       packageRoot,
       allowedHosts: args.allowedHosts,
       rotateToken: args.rotateToken,
@@ -518,6 +535,7 @@ async function main(): Promise<void> {
       // its agent): exiting now would cancel the SIGKILL escalation and leave
       // a child that ignores SIGHUP orphaned on a dead server. With the PTY
       // host: just disconnect; the agents keep running.
+      teamChat?.dispose();
       await ptyManager.shutdown();
       characterProfilesWatcher.dispose();
       // With the PTY host, stop, not dispose: the saved list keeps whoever is

@@ -32,6 +32,8 @@ interface BottomToolbarProps {
   /** A Directory picked from the + drawer: launch into it (wearing `palette`
    *  when a character was picked first). */
   onLaunch: (directory: Directory, palette?: number) => void;
+  /** The team chat's button; absent when this office has none. */
+  chat?: { open: boolean; waiting: number; onToggle: () => void };
 }
 
 /** Every toolbar button's height: the labelled ones' natural height (26 px
@@ -55,6 +57,7 @@ export function BottomToolbar({
   terminalAvailable,
   terminalUnavailableReason,
   onLaunch,
+  chat,
 }: BottomToolbarProps) {
   // Standalone can launch agents whenever the server has a working PTY. When it
   // doesn't, show the button disabled with the reason rather than hiding it —
@@ -226,6 +229,16 @@ export function BottomToolbar({
         >
           Layout
         </Button>
+        {chat && (
+          <Button
+            variant={chat.open ? 'active' : 'default'}
+            onClick={chat.onToggle}
+            title="Talk to your team"
+            className={`${ROW_HEIGHT} press-juice`}
+          >
+            {chat.waiting > 0 ? `Chat (${chat.waiting})` : 'Chat'}
+          </Button>
+        )}
         {showSettings && (
           <Button
             variant={isSettingsOpen ? 'active' : 'default'}

@@ -877,3 +877,17 @@ export const MUSIC_VERSION_GAP_PX = 6;
 export const VERSION_LABEL_BOTTOM_PX = 10;
 /** The update notice / changelog tooltip, this far above the label's spot. */
 export const VERSION_NOTICE_ABOVE_PX = 34;
+
+// ── Team chat ───────────────────────────────────────────────
+export const CHAT_PANEL_WIDTH_PX = 460;
+/** An agent's face beside its work, in sprite-pixel multiples. */
+export const CHAT_MUGSHOT_ZOOM = 2;
+/** Within this of the end, the list keeps following new output. */
+export const CHAT_STICK_TO_END_PX = 40;
+/** What "Set up my team" says to the chief. */
+export const CHAT_SETUP_COMMAND = '/orphex-team:orphex-setup';
+export const CHAT_STARTERS = [
+  'Was anything unusual in the ads yesterday?',
+  'Which campaigns should get more budget?',
+  "Run this week's spend review.",
+];

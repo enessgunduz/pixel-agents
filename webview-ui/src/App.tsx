@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 
 import { toMajorMinor } from './changelogData.js';
 import { CharactersView } from './characters/ui/CharactersView.js';
+import { TeamChatPanel } from './chat/TeamChatPanel.js';
+import { useTeamChat } from './chat/useTeamChat.js';
 import { AgentCardBar } from './components/AgentCardBar.js';
 import { BottomToolbar } from './components/BottomToolbar.js';
 import { ChangelogModal } from './components/ChangelogModal.js';
@@ -16,6 +18,7 @@ import { SettingsModal } from './components/SettingsModal.js';
 import { TerminalDrawer } from './components/TerminalDrawer.js';
 import { TerminalHideRibbon } from './components/TerminalHideRibbon.js';
 import { Tooltip } from './components/Tooltip.js';
+import { Button } from './components/ui/Button.js';
 import { Modal } from './components/ui/Modal.js';
 import { VersionIndicator } from './components/VersionIndicator.js';
 import { MobileZoomLevel, ZoomControls } from './components/ZoomControls.js';
@@ -137,6 +140,7 @@ function App() {
     saveCardOrder,
   } = useExtensionMessages(getOfficeState, editor.setLastSavedLayout, isEditDirty);
   const usage = useUsageBridge();
+  const teamChat = useTeamChat();
 
   // Show migration notice once layout reset is detected
   const [migrationNoticeDismissed, setMigrationNoticeDismissed] = useState(false);
@@ -378,10 +382,17 @@ function App() {
   }, []);
 
   const { reveal: revealTerminal } = terminalDrawer;
+  const hasTeamChat = teamChat.chat !== null;
+  const { show: showTeamChat } = teamChat;
   const handleClick = useCallback(
     (agentId: number) => {
       // If clicked agent is a sub-agent, focus the parent's terminal instead
       const os = getOfficeState();
+      // A roster character has no terminal: it opens its side of the team chat.
+      if (hasTeamChat && os.isRosterCharacter(agentId)) {
+        showTeamChat(os.characters.get(agentId)?.agentName ?? null);
+        return;
+      }
       const focusId = os.terminalOwnerOf(agentId);
       transport.send({ type: 'focusAgent', id: focusId });
       // Standalone: focusAgent is a no-op server-side (there's no editor to
@@ -397,7 +408,7 @@ function App() {
         if (isMobile) showMobileTerminal();
       }
     },
-    [terminalAgentIds, isMobile, revealTerminal, showMobileTerminal],
+    [terminalAgentIds, isMobile, revealTerminal, showMobileTerminal, hasTeamChat, showTeamChat],
   );
 
   // Desktop card click. A card with a terminal pane is its tab: show that
@@ -740,7 +751,20 @@ function App() {
           terminalAvailable={terminalAvailable}
           terminalUnavailableReason={terminalUnavailableReason}
           onLaunch={launchIntoDirectory}
+          chat={
+            hasTeamChat
+              ? { open: teamChat.open, waiting: teamChat.waiting, onToggle: teamChat.toggle }
+              : undefined
+          }
         />
+      )}
+
+      {isMobile && hasTeamChat && (
+        <div className="absolute mobile-safe-top right-8 z-20">
+          <Button size="md" className="border-border! shadow-pixel" onClick={teamChat.toggle}>
+            {teamChat.waiting > 0 ? `Chat (${teamChat.waiting})` : 'Chat'}
+          </Button>
+        </div>
       )}
 
       {/* Mobile: the menu button floats top-left; the menu holds the recent
@@ -872,6 +896,17 @@ function App() {
             />
           )}
         </>
+      )}
+
+      {teamChat.open && teamChat.chat && (
+        <TeamChatPanel
+          chat={teamChat.chat}
+          agent={teamChat.agent}
+          onShowAgent={showTeamChat}
+          onHide={teamChat.toggle}
+          officeState={officeState}
+          mobile={isMobile}
+        />
       )}
 
       {/* Hooks info modal. Top level, beside the other modals: inside the

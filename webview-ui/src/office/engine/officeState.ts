@@ -806,6 +806,11 @@ export class OfficeState {
     return [...this.roster.values()];
   }
 
+  /** The character seated for a roster name. */
+  rosterCharacter(name: string): Character | undefined {
+    return this.characters.get(this.roster.get(name) ?? NaN);
+  }
+
   isRosterCharacter(id: number): boolean {
     return [...this.roster.values()].includes(id);
   }

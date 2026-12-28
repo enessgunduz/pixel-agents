@@ -34,6 +34,9 @@ interface StoredUsage extends ReportedUsage {
 export const PRIVILEGED_BROADCAST_TYPES: ReadonlySet<string> = new Set([
   'usageLimits',
   'usageBridgeStatus',
+  'teamChat',
+  'teamChatEntry',
+  'teamChatBusy',
 ]);
 
 let cache: Record<string, StoredUsage> | null = null;

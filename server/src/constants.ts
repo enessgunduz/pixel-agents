@@ -219,6 +219,12 @@ export const WARDROBE_ITEMS_FILE_NAME = 'wardrobe-items.json';
  *  hand-edited source corrupting the stored values with out-of-range values. */
 export const MAX_CHARACTER_REPEAT = 1_000;
 
+// ── Team chat ───────────────────────────────────────────────
+/** Chat entries kept in memory and sent to a connecting office (oldest dropped). */
+export const MAX_CHAT_ENTRIES = 500;
+/** How much of a dead chat session's stderr is kept to explain why it ended. */
+export const MAX_CHAT_STDERR_CHARS = 2_000;
+
 // ── Recent conversations (the sidebar) ──────────────────────
 /** What each conversation's agent wore and where it sat, in the persistence dir. */
 export const CONVERSATIONS_FILE_NAME = 'conversations.json';
